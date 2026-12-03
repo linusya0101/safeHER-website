@@ -1,11 +1,9 @@
-// SafeHer — map setup (Person 1)
-
-// ---------- 1. The map, centered on Downtown Amherst ----------
-const AMHERST_CENTER = [42.3756, -72.5196]; // Town Common area
-const START_ZOOM = 16;                       // a few blocks across on a phone
+// map setup
+const AMHERST_CENTER = [42.3756, -72.5196];
+const START_ZOOM = 16;
 
 const map = L.map('map', {
-  zoomControl: false, // re-added at the bottom right, where a thumb can reach it
+  zoomControl: false, // added back bottom right
 }).setView(AMHERST_CENTER, START_ZOOM);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -15,14 +13,20 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-// ---------- 2. Locations ----------
-// Uses Lina's `locations` array from data.js once it exists.
-// Until then these placeholders (approximate coordinates) keep the map testable.
-// Each location needs at least: name, category, lat, lng.
+// osm blocks map tiles when the page is opened as a file (no referer)
+if (location.protocol === 'file:') {
+  const note = document.createElement('div');
+  note.className = 'file-warning';
+  note.textContent = 'The map can\'t load when index.html is opened as a file. Open it with Live Server in VS Code instead (right-click index.html → "Open with Live Server").';
+  document.body.append(note);
+}
+
+// sample places until data.js has `locations` (needs name, category, lat, lng)
 const SAMPLE_LOCATIONS = [
   { id: 1, name: 'Amherst Town Common', category: 'park',    lat: 42.3735, lng: -72.5190 },
   { id: 2, name: 'Jones Library',       category: 'library', lat: 42.3760, lng: -72.5212 },
   { id: 3, name: 'Amherst Town Hall',   category: 'civic',   lat: 42.3753, lng: -72.5190 },
+  { id: 4, name: 'Amherst Police Department', category: 'police', lat: 42.3755, lng: -72.5173 },
 ];
 
 const places =
@@ -30,9 +34,7 @@ const places =
     ? locations
     : SAMPLE_LOCATIONS;
 
-// ---------- 3. Clickable (tappable) markers ----------
-// Built with textContent rather than an HTML string, so a name or review
-// containing "<" can't break the page or inject code.
+// popup text uses textContent so names/reviews can't inject html
 function buildPopup(loc) {
   const box = document.createElement('div');
 
@@ -48,21 +50,19 @@ function buildPopup(loc) {
   return box;
 }
 
-// Kept in an array so filters and search can show/hide markers later
+// keep markers for filtering later
 const markers = places.map((loc) => {
   const marker = L.marker([loc.lat, loc.lng], { title: loc.name, alt: loc.name })
     .addTo(map)
     .bindPopup(buildPopup(loc), {
-      maxWidth: Math.min(280, window.innerWidth - 60), // never wider than the phone
+      maxWidth: Math.min(280, window.innerWidth - 60),
       autoPanPadding: [20, 20],
     });
   marker.location = loc;
   return marker;
 });
 
-// ---------- 4. "Find me" button ----------
-// Shows where the user is relative to the places. Browsers only allow this
-// on https:// or localhost, and the user has to say yes to the prompt.
+// find me button (only works on https or localhost)
 const LocateControl = L.Control.extend({
   options: { position: 'bottomright' },
   onAdd() {
