@@ -1,183 +1,216 @@
-// I feel unsafe button: call 911, share location, nearest safe place
-// uses map, places and markers from app.js
+ // unsafe.js
 
-// TODO: add Amherst PD non-emergency number once we confirm it
-const UNSAFE_CONTACTS = [
-  { label: 'Call 911', number: '911', urgent: true },
-  // { label: 'Amherst Police (non-emergency)', number: '413-XXX-XXXX' },
+// ==========================================
+// 1. FAKE COMMUNITY REVIEWS
+// ==========================================
+
+// These are fictional reviews for testing.
+// locationId must match the IDs in your app.js.
+
+export const reviews = [
+    {
+        id: 1,
+        locationId: 1,
+        visitor: "Anonymous",
+        visitTime: "2026-12-03T14:30:00",
+        safetyColor: "green",
+        comment: "Felt comfortable walking here. Lots of people around."
+    },
+    {
+        id: 2,
+        locationId: 1,
+        visitor: "Anonymous",
+        visitTime: "2026-12-03T21:45:00",
+        safetyColor: "red",
+        comment: "The area was quiet and poorly lit."
+    },
+    {
+        id: 3,
+        locationId: 1,
+        visitor: "Anonymous",
+        visitTime: "2026-12-03T19:00:00",
+        safetyColor: "orange",
+        comment: "Some areas were busy, but other parts were empty."
+    },
+    {
+        id: 4,
+        locationId: 2,
+        visitor: "Anonymous",
+        visitTime: "2026-12-03T13:00:00",
+        safetyColor: "green",
+        comment: "Busy area with good visibility."
+    },
+    {
+        id: 5,
+        locationId: 2,
+        visitor: "Anonymous",
+        visitTime: "2026-12-03T22:30:00",
+        safetyColor: "orange",
+        comment: "Not many people around at night."
+    },
+    {
+        id: 6,
+        locationId: 3,
+        visitor: "Anonymous",
+        visitTime: "2026-12-03T23:00:00",
+        safetyColor: "red",
+        comment: "I did not feel comfortable walking here."
+    }
 ];
 
-// categories that count as safe places (or safePlace: true in data.js)
-const SAFE_CATEGORIES = ['police', 'hospital', 'fire station'];
 
-(function setUpUnsafeButton() {
-  const openBtn = document.getElementById('unsafe-btn');
-  const panel = document.getElementById('unsafe-panel');
-  if (!openBtn || !panel) return;
+// ==========================================
+// 2. SAFETY COLOR VALUES
+// ==========================================
 
-  const contactsBox = panel.querySelector('[data-unsafe-contacts]');
-  const shareBtn = panel.querySelector('[data-unsafe-share]');
-  const nearestBtn = panel.querySelector('[data-unsafe-nearest]');
-  const closeBtn = panel.querySelector('[data-unsafe-close]');
-  const status = panel.querySelector('[data-unsafe-status]');
+const safetyValues = {
+    green: 3,
+    orange: 2,
+    red: 1
+};
 
-  UNSAFE_CONTACTS.forEach((c) => {
-    const a = document.createElement('a');
-    a.href = 'tel:' + c.number.replace(/[^\d+]/g, '');
-    a.className = 'unsafe-action' + (c.urgent ? ' unsafe-action--urgent' : '');
-    a.textContent = c.label;
-    contactsBox.append(a);
-  });
 
-  openBtn.addEventListener('click', () => {
-    setStatus('');
-    panel.showModal();
-  });
-  closeBtn.addEventListener('click', () => panel.close());
-  // close when tapping outside
-  panel.addEventListener('click', (e) => {
-    if (e.target === panel) panel.close();
-  });
+// ==========================================
+// 3. DETERMINE TIME PERIOD OF A REVIEW
+// ==========================================
 
-  shareBtn.addEventListener('click', shareLocation);
-  nearestBtn.addEventListener('click', showNearestSafePlace);
+export function getTimePeriod(visitTime) {
 
-  async function shareLocation() {
-    setStatus('Getting your location…');
-    let pos;
-    try {
-      pos = await getPosition();
-    } catch (err) {
-      return setStatus(locationErrorText(err));
+    const hour = new Date(visitTime).getHours();
+
+    if (hour >= 6 && hour < 18) {
+        return "Day";
     }
-
-    const { latitude: lat, longitude: lng } = pos.coords;
-    const link = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
-    const message = `I don't feel safe. This is where I am right now: ${link}`;
-
-    // use the phone's share menu if there is one
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'My location', text: message });
-        return setStatus('Location shared.');
-      } catch (err) {
-        if (err.name === 'AbortError') return setStatus('');
-      }
+    else if (hour >= 18 && hour < 21) {
+        return "Evening";
     }
-    // otherwise copy it / text it
-    try {
-      await navigator.clipboard.writeText(message);
-      setStatus('Location copied — paste it to someone you trust.', smsLink(message));
-    } catch {
-      setStatus('Send this link to someone you trust:', smsLink(message), link);
+    else {
+        return "Night";
     }
-  }
+}
 
-  async function showNearestSafePlace() {
-    const safePlaces = places.filter(
-      (p) => p.safePlace === true || SAFE_CATEGORIES.includes(String(p.category).toLowerCase())
-    );
-    if (!safePlaces.length) return setStatus('No safe places are on the map yet.');
 
-    setStatus('Getting your location…');
-    let pos;
-    try {
-      pos = await getPosition();
-    } catch (err) {
-      return setStatus(locationErrorText(err));
-    }
+// ==========================================
+// 4. GET REVIEWS FOR A LOCATION
+// ==========================================
 
-    const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
-    let nearest = null;
-    let best = Infinity;
-    safePlaces.forEach((p) => {
-      const d = here.distanceTo([p.lat, p.lng]);
-      if (d < best) {
-        best = d;
-        nearest = p;
-      }
+export function getReviews(locationId) {
+
+    return reviews.filter(review => {
+        return review.locationId === locationId;
     });
 
-    panel.close();
-    map.flyToBounds(L.latLngBounds([here, [nearest.lat, nearest.lng]]), {
-      padding: [60, 60],
-      maxZoom: 17,
-    });
-    const marker = markers.find((m) => m.location === nearest);
-    if (marker) map.once('moveend', () => marker.openPopup());
+}
 
-    const dir = `https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${nearest.lat},${nearest.lng}&travelmode=walking`;
-    showNearestBanner(nearest.name, best, dir);
-  }
 
-  function getPosition() {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject({ code: 'unsupported' });
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 30000,
-      });
-    });
-  }
+// ==========================================
+// 5. CALCULATE COMMUNITY SAFETY FEEDBACK
+// ==========================================
 
-  function locationErrorText(err) {
-    if (err && err.code === 1) return 'Location is blocked. Allow location for this site in your browser settings.';
-    if (err && err.code === 'unsupported') return "This browser can't share your location.";
-    return "Couldn't get your location. Try again, or call 911 if you're in danger.";
-  }
+export function calculateSafety(locationId, timePeriod = null) {
 
-  function smsLink(message) {
-    const a = document.createElement('a');
-    a.href = 'sms:?&body=' + encodeURIComponent(message);
-    a.textContent = 'Send as a text message';
-    return a;
-  }
+    let locationReviews = getReviews(locationId);
 
-  function setStatus(text, ...links) {
-    status.textContent = text;
-    links.forEach((l) => {
-      if (typeof l === 'string') {
-        const a = document.createElement('a');
-        a.href = l;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        a.textContent = l;
-        l = a;
-      }
-      status.append(document.createElement('br'), l);
-    });
-  }
+    // Filter reviews according to time period
+    if (timePeriod) {
 
-  function showNearestBanner(name, meters, directionsUrl) {
-    let banner = document.getElementById('unsafe-nearest');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'unsafe-nearest';
-      banner.className = 'unsafe-nearest';
-      banner.setAttribute('role', 'status');
-      document.body.append(banner);
+        locationReviews = locationReviews.filter(review => {
+            return getTimePeriod(review.visitTime) === timePeriod;
+        });
+
     }
-    banner.replaceChildren();
 
-    const text = document.createElement('span');
-    const walkMin = Math.max(1, Math.round(meters / 80)); // ~80m per min
-    text.textContent = `Nearest safe place: ${name} · about ${walkMin} min walk`;
+    // No reviews available
+    if (locationReviews.length === 0) {
 
-    const go = document.createElement('a');
-    go.href = directionsUrl;
-    go.target = '_blank';
-    go.rel = 'noopener';
-    go.className = 'unsafe-nearest__go';
-    go.textContent = 'Directions';
+        return {
+            status: "No reviews",
+            score: null,
+            reviewCount: 0
+        };
 
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'unsafe-nearest__close';
-    close.setAttribute('aria-label', 'Dismiss');
-    close.textContent = '×';
-    close.addEventListener('click', () => banner.remove());
+    }
 
-    banner.append(text, go, close);
-  }
-})();
+    // Calculate average review score
+    const total = locationReviews.reduce((sum, review) => {
+
+        return sum + safetyValues[review.safetyColor];
+
+    }, 0);
+
+    const average = total / locationReviews.length;
+
+    // Determine community feedback color
+    let status;
+
+    if (average >= 2.5) {
+        status = "green";
+    }
+    else if (average >= 1.5) {
+        status = "orange";
+    }
+    else {
+        status = "red";
+    }
+
+    return {
+        status: status,
+        score: Number(average.toFixed(2)),
+        reviewCount: locationReviews.length
+    };
+
+}
+
+
+// ==========================================
+// 6. ADD A NEW REVIEW
+// ==========================================
+
+export function addReview(locationId, safetyColor, comment, visitTime) {
+
+    // Validate safety color
+    if (!Object.hasOwn(safetyValues, safetyColor)) {
+        console.log("Invalid safety color!");
+        return null;
+    }
+
+    // Validate location ID
+    if (!Number.isInteger(locationId) || locationId <= 0) {
+        console.log("Invalid location ID!");
+        return null;
+    }
+
+    // Validate visit time
+    if (!visitTime || Number.isNaN(new Date(visitTime).getTime())) {
+        console.log("Invalid visit time!");
+        return null;
+    }
+
+    // Create new review
+    const newReview = {
+
+        id: reviews.length + 1,
+        locationId: locationId,
+        visitor: "Anonymous",
+        visitTime: visitTime,
+        safetyColor: safetyColor,
+        comment: comment
+
+    };
+
+    // Store review
+    reviews.push(newReview);
+
+    console.log("Review successfully added!");
+
+    // Return updated community feedback
+    return calculateSafety(locationId);
+
+}
+
+
+// ==========================================
+// 7. EXPORT AVAILABLE FUNCTIONS
+// ==========================================
+
+export { safetyValues };

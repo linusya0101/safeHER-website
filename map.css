@@ -1,404 +1,80 @@
-/* =====================================================================
-   SafeHer — map.css (map + I feel unsafe button)
+/* map.css: map, logo, pins and the "I feel unsafe" button.
+   Person 3: put your styles in style.css. It loads after this file,
+   so anything you set there overrides what's here. */
 
-   Person 3: your site styles go in style.css, which loads after this
-   file, so anything you set there wins over what is here.
-
-   GUIDE FOR PERSON 3
-   Each section starts with:
-     WHAT IT IS  — what the thing is and where you see it on screen
-     STYLE       — the settings that change how it looks, explained
-   Lines under "Functional — leave as is" make the layout or a feature
-   work; they aren't about looks.
-
-   Shortcut: most colors and sizes are variables in the THEME section
-   right below. Change one there and every place that uses it updates.
-   ===================================================================== */
-
-
-/* =====================================================================
-   THEME — colors, font and sizes used across the site
-   ===================================================================== */
+/* THEME COLORS: change these to recolor everything */
 :root {
-  /* Font for all text on the site. If you pick a Google Font, add its
-     <link> tag in index.html and put its name first in this list. */
-  --font-main: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  /* The red "I feel unsafe" button (bottom left of the map) */
-  --unsafe-bg: #d7263d;          /* fill color of the button (and of "Call 911" + "Directions") */
-  --unsafe-bg-pressed: #b01e31;  /* fill color for the split second it's being tapped */
-  --unsafe-text: #ffffff;        /* color of the button's text and "!" icon */
-  --unsafe-radius: 999px;        /* corner roundness: 999px = pill shape, 12px = rounded box, 0 = square */
-  --unsafe-font-size: 17px;      /* size of the "I feel unsafe" text */
-  --unsafe-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); /* shadow under the button, panel and banner ("none" = flat) */
-  --unsafe-gap: 16px;            /* how far the button sits from the edge of the screen */
-
-  /* The white "Get help" panel that slides up when the button is tapped */
-  --unsafe-panel-bg: #ffffff;    /* panel background (also the "nearest safe place" banner) */
-  --unsafe-panel-text: #1d1d1f;  /* panel text color */
-  --unsafe-action-bg: #f1f1f4;   /* light gray fill of "Share my location" / "Show nearest safe place" */
-  --unsafe-action-text: #1d1d1f; /* text color on those two buttons */
+  --pink: #e83e8c;       /* main pink: logo block, button, accents */
+  --pink-dark: #b8236a;  /* darker pink: text and pressed button */
+  --pink-soft: #fde4ef;  /* light pink: backgrounds */
+  --font: 'Poppins', system-ui, sans-serif;
 }
 
+/* PAGE + MAP: the map fills the whole screen */
+html, body { margin: 0; height: 100%; font-family: var(--font); }
+#map { position: fixed; inset: 0; }
 
-/* =====================================================================
-   PAGE
-   WHAT IT IS: the whole web page behind everything.
-   ===================================================================== */
-html, body {
-  /* Functional — leave as is: removes the browser's default white border
-     and lets the map fill the full screen height. */
-  margin: 0;
-  padding: 0;
-  height: 100%;
-}
-
-body {
-  /* STYLE */
-  font-family: var(--font-main); /* site font: change it via --font-main in THEME */
-
-  /* Functional — leave as is: stops the page from scrolling, so dragging
-     a finger moves the map. If you add a scrolling list of location cards,
-     put overflow-y: auto on that list instead. */
+/* LOGO: "safe" + pink "HER" block, top left */
+.logo {
+  position: fixed;
+  z-index: 1000;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  align-items: center;
   overflow: hidden;
-}
-
-
-/* =====================================================================
-   MAP AREA
-   WHAT IT IS: the box the street map is drawn in. Right now it covers
-   the whole screen.
-
-   LAYOUT NOTE: if you add a sidebar or location cards, this is the rule to
-   change (e.g. map on the top half, cards below). The map must always keep
-   a height, or it disappears with no error. On phones, avoid 100vh: it
-   doesn't account for the browser's address bar.
-   ===================================================================== */
-#map {
-  position: fixed;
-  inset: 0; /* "stretch to all four screen edges" */
-}
-
-/* Functional — leave as is: keeps the map's buttons clear of the iPhone
-   notch at the top and the home bar at the bottom. */
-.leaflet-top    { margin-top:    env(safe-area-inset-top); }
-.leaflet-bottom { margin-bottom: env(safe-area-inset-bottom); }
-.leaflet-left   { margin-left:   env(safe-area-inset-left); }
-.leaflet-right  { margin-right:  env(safe-area-inset-right); }
-
-
-/* =====================================================================
-   MAP BUTTONS
-   WHAT IT IS: the white square buttons stacked at the bottom right of the
-   map: the crosshair ("find me") on top, then + and − (zoom).
-   ===================================================================== */
-.leaflet-touch .leaflet-bar a,
-.leaflet-touch .leaflet-bar button {
-  /* STYLE */
-  width: 44px;       /* button size. 44px is the smallest that's easy to tap with a finger */
-  height: 44px;
-  font-size: 22px;   /* size of the + and − symbols */
-
-  /* Functional — leave as is: keeps + and − centered; must equal height */
-  line-height: 44px;
-}
-
-/* The crosshair "find me" button (top of the stack) */
-.locate-btn {
-  /* STYLE */
-  background: #fff;  /* button fill. Keep it matching the + / − buttons */
-  color: #333;       /* color of the crosshair icon */
-
-  /* Functional — leave as is */
-  display: block;
-  padding: 0;
-  border: none;      /* the outline around the stack comes from the map library */
-  cursor: pointer;
-}
-.locate-btn:hover { background: #f4f4f4; }                           /* fill when the mouse is over it (computers only) */
-.locate-btn svg  { width: 22px; height: 22px; vertical-align: middle; } /* size of the crosshair icon */
-
-
-/* =====================================================================
-   PLACE POPUPS
-   WHAT IT IS: the white speech bubble that opens when you tap a blue map
-   pin. It shows the place's name in bold and its category in gray.
-   (The pin icons themselves come from the map library, not this file.)
-   ===================================================================== */
-.leaflet-popup-content {
-  /* STYLE */
-  margin: 12px 14px;  /* space between the bubble's edge and its text */
-  font-size: 15px;    /* text size inside the bubble (keep 14px or more for phones) */
-  line-height: 1.4;   /* spacing between lines */
-}
-
-/* The place name: bold first line, e.g. "Jones Library" */
-.popup-name {
-  font-size: 16px;
-  margin-bottom: 2px; /* gap between the name and the category */
-  display: block;     /* functional: puts the name on its own line */
-}
-
-/* The category: gray second line, e.g. "Library" */
-.popup-category {
-  color: #666;
-  text-transform: capitalize; /* turns "library" into "Library". Remove to show it as typed */
-}
-
-
-/* =====================================================================
-   "I FEEL UNSAFE" BUTTON
-   WHAT IT IS: the red rounded button with a "!" and the words "I feel
-   unsafe", floating at the bottom left over the map.
-
-   Its colors, roundness and text size are in THEME (--unsafe-*).
-
-   SHAPE PRESETS: in index.html, change the second class on the button
-   (id="unsafe-btn") to switch between three looks:
-       unsafe-btn--pill   red pill with "!" and text, bottom left (current)
-       unsafe-btn--round  red circle with just the "!"
-       unsafe-btn--bar    wide red bar across the bottom of the screen
-   You can rename any class freely. The code finds this button by its id,
-   not by class. Don't change the id.
-   ===================================================================== */
-.unsafe-btn {
-  /* STYLE */
-  left: calc(var(--unsafe-gap) + env(safe-area-inset-left));     /* sits on the left; switch "left" to "right" to move it */
-  bottom: calc(var(--unsafe-gap) + env(safe-area-inset-bottom)); /* sits at the bottom */
-  /* (If you move it right, it will overlap the + / − buttons; those can be
-     moved to the left in app.js: L.control.zoom({ position: 'bottomleft' })) */
-  gap: 8px;                    /* space between the "!" circle and the text */
-  min-height: 52px;            /* button height. It's an emergency button, so keep it big */
-  padding: 0 20px 0 14px;      /* inner space: top, right, bottom, left */
-  border: none;                /* e.g. "2px solid white" adds an outline */
-  border-radius: var(--unsafe-radius);  /* roundness, set in THEME */
-  background: var(--unsafe-bg);         /* fill color, set in THEME */
-  color: var(--unsafe-text);            /* text color, set in THEME */
-  box-shadow: var(--unsafe-shadow);     /* shadow, set in THEME */
-  font-family: inherit;                 /* uses the site font */
-  font-size: var(--unsafe-font-size);   /* text size, set in THEME */
-  font-weight: 600;                     /* boldness: 400 normal, 600 semi-bold, 800 extra-bold */
-  line-height: 1;
-
-  /* Functional — leave as is */
-  position: fixed;              /* floats above the map instead of scrolling */
-  z-index: 1000;                /* stacking order: must be above 800 or the map covers it */
-  display: inline-flex;         /* puts the "!" and the text side by side */
-  align-items: center;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent; /* removes the gray flash when tapped on iPhone */
-}
-
-/* How the button reacts while a finger is pressing it: darker and slightly smaller */
-.unsafe-btn:active { background: var(--unsafe-bg-pressed); transform: scale(0.97); }
-
-/* The outline that appears when someone reaches the button with the keyboard
-   (Tab key). Restyle it if you like, but keep some visible outline. */
-.unsafe-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-
-/* The small circle with "!" inside the button. The "!" is plain text in
-   index.html, so it can be swapped for an emoji or an icon. */
-.unsafe-btn__icon {
-  width: 26px;          /* circle size */
-  height: 26px;         /* keep equal to width so it stays a circle */
-  border-radius: 50%;   /* 50% = circle */
-  background: rgba(255, 255, 255, 0.25); /* see-through white circle; last number = how solid (0–1) */
-  font-weight: 800;     /* boldness of the "!" */
-
-  /* Functional — leave as is: centers the "!" in the circle */
-  display: grid;
-  place-items: center;
-}
-
-/* SHAPE PRESET: round (a red circle with just the "!") */
-.unsafe-btn--round {
-  width: 60px;             /* circle size */
-  height: 60px;            /* keep equal to width */
-  border-radius: 50%;      /* what makes it a circle */
-  padding: 0;
-  justify-content: center;
-}
-.unsafe-btn--round .unsafe-btn__icon { width: 32px; height: 32px; font-size: 20px; } /* bigger "!" for this shape */
-/* Functional — leave as is: hides the words visually, but screen readers
-   still read "I feel unsafe" aloud. */
-.unsafe-btn--round .unsafe-btn__label {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
-}
-
-/* SHAPE PRESET: bar (a wide red bar across the bottom of the screen) */
-.unsafe-btn--bar {
-  border-radius: 14px;     /* corner roundness of the bar */
-  justify-content: center; /* centers the "!" and text in the bar */
-
-  /* Functional — leave as is: stretches it edge to edge */
-  left: calc(var(--unsafe-gap) + env(safe-area-inset-left));
-  right: calc(var(--unsafe-gap) + env(safe-area-inset-right));
-}
-/* With the bar shape, the map buttons move up so the bar doesn't cover them.
-   If you make the bar taller, raise 76px to match (bar height + 24px). */
-body:has(.unsafe-btn--bar) .leaflet-bottom { margin-bottom: calc(76px + env(safe-area-inset-bottom)); }
-
-
-/* =====================================================================
-   "GET HELP" PANEL
-   WHAT IT IS: the white sheet that slides up from the bottom when the
-   red button is tapped. From top to bottom it shows: the "Get help" title,
-   a red "Call 911" button, two gray buttons ("Share my location", "Show
-   nearest safe place"), an optional status message, then "Close".
-   The rest of the map darkens behind it.
-   ===================================================================== */
-.unsafe-panel {
-  /* STYLE */
-  max-width: 480px;              /* widest it gets on tablets and computers */
-  padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); /* inner space. Change the 20px values only */
-  border: none;
-  border-radius: 20px 20px 0 0;  /* rounded top corners: top-left, top-right, bottom-right, bottom-left */
-  background: var(--unsafe-panel-bg);  /* set in THEME */
-  color: var(--unsafe-panel-text);     /* set in THEME */
-  margin: auto auto 0;           /* attached to the bottom of the screen. Use "auto" to float it in the middle instead */
-
-  /* Functional — leave as is */
-  width: 100%;
-  box-sizing: border-box;        /* stops it poking off the side of the screen */
-}
-
-/* The slide-up movement when it opens (0.2s = how fast) */
-.unsafe-panel[open] { animation: unsafe-slide-up 0.2s ease-out; }
-@keyframes unsafe-slide-up { from { transform: translateY(100%); } }
-/* Functional — leave as is: no sliding for people whose phone is set to "reduce motion" */
-@media (prefers-reduced-motion: reduce) { .unsafe-panel[open] { animation: none; } }
-
-/* The dark see-through layer over the map while the panel is open.
-   The last number is how dark it is (0 = clear, 1 = black). */
-.unsafe-panel::backdrop { background: rgba(0, 0, 0, 0.45); }
-
-/* The "Get help" title at the top of the panel */
-.unsafe-panel__title { margin: 0 0 14px; font-size: 20px; }
-
-/* Space between the stacked buttons in the panel */
-.unsafe-panel__actions,
-.unsafe-panel__contacts { display: grid; gap: 10px; }
-
-/* The big buttons in the panel: "Call 911", "Share my location",
-   "Show nearest safe place". (Call 911 gets red colors from the next rule.) */
-.unsafe-action {
-  font: inherit;          /* functional: makes buttons use the site font (must stay first) */
-
-  /* STYLE */
-  min-height: 52px;     /* button height. Keep it big and easy to hit */
-  line-height: 52px;     /* keep equal to min-height so the text is vertically centered */
-  padding: 0 16px;
-  border: none;
-  border-radius: 12px;   /* corner roundness */
-  background: var(--unsafe-action-bg);  /* light gray, set in THEME */
-  color: var(--unsafe-action-text);     /* set in THEME */
-  font-size: 17px;
-  font-weight: 600;
-  text-align: center;
-
-  /* Functional — leave as is */
-  display: block;         /* full width */
-  text-decoration: none;  /* "Call 911" is technically a link; this hides its underline */
-  cursor: pointer;
-}
-
-/* "Call 911" only: uses the same red as the main button */
-.unsafe-action--urgent { background: var(--unsafe-bg); color: var(--unsafe-text); }
-
-/* The small message under the buttons, e.g. "Getting your location…" or
-   "Send this link to someone you trust" with links. Hidden when empty. */
-.unsafe-panel__status {
-  margin: 12px 0 4px;
-  font-size: 15px;
-
-  /* Functional — leave as is */
-  min-height: 1.4em;
-  overflow-wrap: anywhere; /* long links wrap instead of sticking out of the panel */
-}
-.unsafe-panel__status:empty { display: none; }
-
-/* The gray "Close" text at the very bottom of the panel */
-.unsafe-panel__close {
-  margin-top: 8px;
-  border: none;
-  background: none;   /* no fill, looks like plain text */
-  color: #666;        /* gray text */
-
-  /* Functional — leave as is */
-  width: 100%;
-  min-height: 44px;   /* easy to tap */
-  font: inherit;
-  cursor: pointer;
-}
-
-
-/* =====================================================================
-   "NEAREST SAFE PLACE" BANNER
-   WHAT IT IS: the white strip that appears at the top of the screen after
-   tapping "Show nearest safe place". It reads e.g. "Nearest safe place:
-   Amherst Police Department · about 4 min walk", with a red "Directions"
-   button and an "×" to close it.
-   ===================================================================== */
-.unsafe-nearest {
-  /* STYLE */
-  top: calc(12px + env(safe-area-inset-top)); /* distance from the top. Change the 12px only */
-  left: 12px;          /* distance from the left edge */
-  right: 12px;         /* distance from the right edge */
-  gap: 10px;           /* space between the text, "Directions" and "×" */
-  padding: 10px 12px;  /* inner space */
-  border-radius: 12px; /* corner roundness */
-  background: var(--unsafe-panel-bg);  /* set in THEME */
-  color: var(--unsafe-panel-text);     /* set in THEME */
-  box-shadow: var(--unsafe-shadow);    /* set in THEME */
-  font-size: 15px;
-
-  /* Functional — leave as is */
-  position: fixed;
-  z-index: 1000;       /* above the map */
-  display: flex;       /* text, button and × in one row */
-  align-items: center;
-}
-.unsafe-nearest span { flex: 1; } /* functional: the text takes up the leftover width */
-
-/* The red "Directions" button inside the banner */
-.unsafe-nearest__go {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--unsafe-bg);  /* same red as the main button */
-  color: var(--unsafe-text);
-  font-weight: 600;
-  text-decoration: none;         /* functional: it's a link; hides the underline */
-}
-
-/* The "×" at the right end of the banner that closes it */
-.unsafe-nearest__close {
-  width: 36px;
-  height: 36px;
-  border: none;
-  background: none;
-  font-size: 22px;     /* size of the × */
-  cursor: pointer;
-}
-
-
-/* =====================================================================
-   "OPEN WITH LIVE SERVER" WARNING
-   WHAT IT IS: a yellow box at the top of the screen that only appears
-   when someone double-clicks index.html instead of using Live Server.
-   Users of the real site never see it.
-   ===================================================================== */
-.file-warning {
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  padding: 12px 14px;
   border-radius: 10px;
-  background: #fff3c4;  /* yellow fill */
-  color: #4a3b00;       /* dark text */
-  font-size: 15px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-
-  /* Functional — leave as is */
-  position: fixed;
-  z-index: 1001;
+  background: #fff;
+  color: var(--pink-dark);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  padding-left: 12px;
 }
+.logo span { margin-left: 4px; padding: 8px 10px; background: var(--pink); color: #fff; } /* the pink HER block */
+
+/* "I FEEL UNSAFE" BUTTON: pink pill, bottom left */
+.unsafe-btn {
+  position: fixed;
+  z-index: 1000;
+  left: 16px;
+  bottom: 24px;
+  padding: 16px 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #fff;
+  font: 600 17px var(--font);
+  box-shadow: 0 4px 14px rgba(232, 62, 140, 0.45);
+  cursor: pointer;
+}
+.unsafe-btn:active { background: var(--pink-dark); }
+
+/* PINS: teardrop shape. Color = community safety for the current time of day */
+.pin span {
+  display: block;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #c9a9b8;                 /* no reviews */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+.safety-green span  { background: #2e9e5b; }
+.safety-orange span { background: #f08c1a; }
+.safety-red span    { background: #d93636; }
+.pin-safe span      { background: var(--pink); border-color: var(--pink-dark); } /* safe places (police, fire) */
+
+/* MAP BUTTONS + POPUPS: pink accents */
+.leaflet-bar a { color: var(--pink-dark); }
+.leaflet-bar a:hover { background: var(--pink-soft); }
+.leaflet-container a { color: var(--pink-dark); }
+.leaflet-popup-content-wrapper { border-top: 4px solid var(--pink); border-radius: 12px; }
+.leaflet-popup-content { font: 14px/1.4 var(--font); }
+.popup-note { margin-bottom: 6px; padding: 4px 8px; border-radius: 6px; background: var(--pink); color: #fff; font-weight: 600; }
+.popup-name { font-weight: 600; font-size: 15px; color: var(--pink-dark); }
+.popup-category { color: #777; }
+.popup-open, .popup-safety { margin-top: 4px; font-weight: 600; text-transform: capitalize; }

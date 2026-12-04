@@ -2,38 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <title>SafeHer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeHER</title>
 
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;800&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="map.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="map" role="application" aria-label="Map of Downtown Amherst"></div>
+  <div id="map"></div>
 
-  <!-- I feel unsafe button. other styles: unsafe-btn--round, unsafe-btn--bar -->
-  <button id="unsafe-btn" class="unsafe-btn unsafe-btn--pill" type="button" aria-haspopup="dialog">
-    <span class="unsafe-btn__icon" aria-hidden="true">!</span>
-    <span class="unsafe-btn__label">I feel unsafe</span>
-  </button>
+  <div class="logo">safe<span>HER</span></div>
 
-  <dialog id="unsafe-panel" class="unsafe-panel" aria-labelledby="unsafe-title">
-    <h2 id="unsafe-title" class="unsafe-panel__title">Get help</h2>
-    <div class="unsafe-panel__actions">
-      <div class="unsafe-panel__contacts" data-unsafe-contacts></div>
-      <button type="button" class="unsafe-action" data-unsafe-share>Share my location</button>
-      <button type="button" class="unsafe-action" data-unsafe-nearest>Show nearest safe place</button>
-    </div>
-    <p class="unsafe-panel__status" data-unsafe-status aria-live="polite"></p>
-    <button type="button" class="unsafe-panel__close" data-unsafe-close>Close</button>
-  </dialog>
+  <button id="unsafe-btn" class="unsafe-btn" type="button">I feel unsafe</button>
 
+  <script>
+    if (location.protocol === 'file:') alert("Open index.html with Live Server in VS Code, or the map won't load.");
+  </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data.js"></script>
-  <script src="time.js"></script>
-  <script src="app.js"></script>
-  <script src="unsafe.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
